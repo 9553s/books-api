@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: booksApi
+    profiles:
+      active: dev
+
+#  datasource:
+#    url: jdbc:postgresql://192.168.1.99:54321/DTB_POSTGRES_DB
+#    username: az_postgress_user
+#    password: ${DB_PASSWORD}
+#    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    database-platform: org.hibernate.community.dialect.PostgreSQLLegacyDialect
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        default_schema: books_management
+
+  flyway:
+    enabled: true
+    default-schema: books_management
+    schemas: books_management
+    create-schemas: true
+    locations: classpath:db/migration
+
+
+
+
+
+
