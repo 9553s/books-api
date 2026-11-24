@@ -1,16 +1,19 @@
 package com.extio.booksApi.service;
 
+import com.extio.booksApi.dto.BookRequest;
+import com.extio.booksApi.dto.BookResponse;
 import com.extio.booksApi.entity.Author;
 import com.extio.booksApi.entity.Book;
 import com.extio.booksApi.repository.AuthorRepository;
 import com.extio.booksApi.repository.BookRepository;
-
+import com.extio.booksApi.specification.BookSpecification;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,13 +36,23 @@ public class BookService {
     }*/
 
     @Transactional
-    public Book saveBook(Book book,Long authorId){
-        Author author = authorRepository.findById(authorId)
-                .orElseThrow(() -> new EntityNotFoundException("Author not found: "+ authorId));
+    public BookResponse saveBook(BookRequest request) {
 
+        Author author = authorRepository.findById(request.authorId())
+                .orElseThrow(() ->
+                        new RuntimeException("Author not found")
+                );
+
+        Book book = new Book();
+
+        book.setTitle(request.title());
+        book.setGenre(request.genre());
+        book.setPublicationYear(request.publicationYear());
         book.setAuthor(author);
 
-        return bookRepository.save(book);
+        Book savedBook = bookRepository.save(book);
+
+        return convertToResponse(savedBook);
     }
 
     public Book findBookById(Long id){
@@ -88,7 +101,7 @@ public class BookService {
 
     }
 
-    public Page<Book> getAllBooks(Pageable pageable) {
+    public Page<BookResponse> getAllBooks(Pageable pageable) {
 
         int pageSize = pageable.getPageSize();
         long offset = pageable.getOffset();
@@ -122,6 +135,87 @@ public class BookService {
 
         long totalBooks = bookRepository.countAllBooks();
 
-        return new PageImpl<>(books, pageable, totalBooks);
+        Page<Book> bookPage = new PageImpl<>(
+                books,
+                pageable,
+                totalBooks
+        );
+
+        return bookPage.map(this::convertToResponse);
     }
+
+    // search books using JPA Specifications
+    /*public Page<Book> searchBooks(
+            String author, String genre, Pageable pageable
+    ) {
+        Specification<Book> specification =
+                (root,query,critieriBuilder) ->critieriBuilder.conjunction();
+        if(author != null && !author.isBlank()){
+            specification = specification.and(
+                    BookSpecification.hasAuthor(author)
+            );
+        }
+        if(genre != null && !genre.isBlank()){
+            specification = specification.and(
+                    BookSpecification.hasGenre(genre)
+            );
+        }
+
+        return bookRepository.findAll(specification, pageable);
+    }*/
+
+    public Page<BookResponse> searchBooks(
+            String author,
+            String genre,
+            Pageable pageable
+    ) {
+        author = (author == null || author.isBlank()) ? null : author.trim();
+        genre = (genre == null || genre.isBlank()) ? null : genre.trim();
+
+        String sortBy = "title";
+        String direction = "asc";
+
+        if (pageable.getSort().isSorted()) {
+            Sort.Order order = pageable.getSort().iterator().next();
+
+            Set<String> allowedFields = Set.of(
+                    "title", "publicationYear", "genre", "id"
+            );
+
+            if (allowedFields.contains(order.getProperty())) {
+                sortBy = order.getProperty();
+                direction = order.getDirection().name().toLowerCase();
+            }
+        }
+
+        List<Book> books = bookRepository.searchBooksPage(
+                author,
+                genre,
+                pageable.getPageSize(),
+                pageable.getOffset(),
+                sortBy,
+                direction
+        );
+
+        long totalBooks = bookRepository.countSearchBooks(author, genre);
+
+        Page<Book> bookPage = new PageImpl<>(
+                books,
+                pageable,
+                totalBooks
+        );
+
+        return bookPage.map(this::convertToResponse);
+    }
+    private BookResponse convertToResponse(Book book) {
+
+        return new BookResponse(
+                book.getId(),
+                book.getTitle(),
+                book.getGenre(),
+                book.getPublicationYear(),
+                book.getAuthor().getName()
+        );
+    }
+
 }

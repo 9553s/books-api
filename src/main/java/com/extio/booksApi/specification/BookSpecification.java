@@ -13,4 +13,12 @@ public class BookSpecification {
             );
         };
     }
+
+    public static Specification<Book> hasAuthor(String author){
+        return (root, query, criteriaBuilder) ->
+                criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("author").get("name")),
+                        "%" + author.toLowerCase() + "%");
+
+    }
 }

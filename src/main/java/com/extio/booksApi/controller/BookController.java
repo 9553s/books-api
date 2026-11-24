@@ -1,8 +1,12 @@
 package com.extio.booksApi.controller;
 
+import com.extio.booksApi.dto.BookRequest;
+import com.extio.booksApi.dto.BookResponse;
 import com.extio.booksApi.entity.Book;
 import com.extio.booksApi.service.BookService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
@@ -16,7 +20,7 @@ public class BookController {
 
 
     @GetMapping
-    public Page<Book> getAllBooks(Pageable pageable){
+    public Page<BookResponse> getAllBooks(@ParameterObject Pageable pageable){
         return bookService.getAllBooks(pageable);
     }
 
@@ -25,10 +29,11 @@ public class BookController {
         return bookService.findBookById(id);
     }
 
-    @PostMapping("/with-authorId")
-    public Book createBook(@RequestBody Book book,
-                           @RequestParam Long authorId) {
-        return bookService.saveBook(book, authorId);
+    @PostMapping
+    public BookResponse createBook(
+            @Valid @RequestBody BookRequest request
+    ) {
+        return bookService.saveBook(request);
     }
 
     @PutMapping("/{id}")
@@ -47,6 +52,15 @@ public class BookController {
     public void delectBookById(@PathVariable Long id) {
         bookService.deleteBook(id);
 
+    }
+
+    @GetMapping("/search")
+    public Page<BookResponse> searchBooks(
+            @RequestParam(required = false) String author,
+            @RequestParam(required = false) String genre,
+            @ParameterObject Pageable pageable
+    ){
+        return bookService.searchBooks(author,genre, pageable);
     }
 
 
