@@ -5,6 +5,7 @@ import com.extio.booksApi.dto.BookResponse;
 import com.extio.booksApi.entity.Author;
 import com.extio.booksApi.entity.Book;
 import com.extio.booksApi.repository.AuthorRepository;
+import com.extio.booksApi.repository.BookProjection;
 import com.extio.booksApi.repository.BookRepository;
 import com.extio.booksApi.specification.BookSpecification;
 import jakarta.persistence.EntityNotFoundException;
@@ -76,6 +77,16 @@ public class BookService {
 
     }
 
+    // Build a JPA Specification using the optional search filters.
+    private Specification<Book> buildBookSpecification(
+            String author,
+            String genre) {
+
+        // BookSpecification handles both filters.
+        return BookSpecification.searchBooks(author, genre);
+    }
+
+
 
     @Transactional
     public void deleteBook(Long id){
@@ -126,7 +137,7 @@ public class BookService {
 
         String direction = order.getDirection().name().toLowerCase();
 
-        List<Book> books = bookRepository.findBooksPage(
+        List<BookProjection> books = bookRepository.findBooksPage(
                 pageSize,
                 offset,
                 sortBy,
@@ -135,7 +146,7 @@ public class BookService {
 
         long totalBooks = bookRepository.countAllBooks();
 
-        Page<Book> bookPage = new PageImpl<>(
+        Page<BookProjection> bookPage = new PageImpl<>(
                 books,
                 pageable,
                 totalBooks
@@ -188,7 +199,7 @@ public class BookService {
             }
         }
 
-        List<Book> books = bookRepository.searchBooksPage(
+        List<BookProjection> books = bookRepository.searchBooksPage(
                 author,
                 genre,
                 pageable.getPageSize(),
@@ -199,7 +210,7 @@ public class BookService {
 
         long totalBooks = bookRepository.countSearchBooks(author, genre);
 
-        Page<Book> bookPage = new PageImpl<>(
+        Page<BookProjection> bookPage = new PageImpl<>(
                 books,
                 pageable,
                 totalBooks
@@ -207,8 +218,17 @@ public class BookService {
 
         return bookPage.map(this::convertToResponse);
     }
-    private BookResponse convertToResponse(Book book) {
+    private BookResponse convertToResponse(BookProjection book) {
+        return new BookResponse(
+                book.getId(),
+                book.getTitle(),
+                book.getGenre(),
+                book.getPublicationYear(),
+                book.getAuthorName()
+        );
+    }
 
+    private BookResponse convertToResponse(Book book) {
         return new BookResponse(
                 book.getId(),
                 book.getTitle(),

@@ -17,29 +17,36 @@ public interface BookRepository extends
 
     // Existing: normal book pagination
     @Query(value = """
-            SELECT b.*
-            FROM books_management.books b
+        SELECT
+            b.id AS "id",
+            b.title AS "title",
+            b.genre AS "genre",
+            b.publication_year AS "publicationYear",
+            a.name AS "authorName"
+        FROM books_management.books b
+            JOIN books_management.authors a
+                ON a.id = b.author_id
             ORDER BY
-              CASE WHEN :sortBy = 'title' AND :direction = 'asc'
-                   THEN b.title END ASC,
-              CASE WHEN :sortBy = 'title' AND :direction = 'desc'
-                   THEN b.title END DESC,
-              CASE WHEN :sortBy = 'publicationYear' AND :direction = 'asc'
-                   THEN b.publication_year END ASC,
-              CASE WHEN :sortBy = 'publicationYear' AND :direction = 'desc'
-                   THEN b.publication_year END DESC,
-              CASE WHEN :sortBy = 'genre' AND :direction = 'asc'
-                   THEN b.genre END ASC,
-              CASE WHEN :sortBy = 'genre' AND :direction = 'desc'
-                   THEN b.genre END DESC,
-              CASE WHEN :sortBy = 'id' AND :direction = 'asc'
-                   THEN b.id END ASC,
-              CASE WHEN :sortBy = 'id' AND :direction = 'desc'
-                   THEN b.id END DESC,
-              b.id ASC
-            LIMIT :limit OFFSET :offset
-            """, nativeQuery = true)
-    List<Book> findBooksPage(
+                CASE WHEN :sortBy = 'title' AND :direction = 'asc'
+                     THEN b.title END ASC,
+            CASE WHEN :sortBy = 'title' AND :direction = 'desc'
+                 THEN b.title END DESC,
+            CASE WHEN :sortBy = 'publicationYear' AND :direction = 'asc'
+                 THEN b.publication_year END ASC,
+            CASE WHEN :sortBy = 'publicationYear' AND :direction = 'desc'
+                 THEN b.publication_year END DESC,
+            CASE WHEN :sortBy = 'genre' AND :direction = 'asc'
+                 THEN b.genre END ASC,
+            CASE WHEN :sortBy = 'genre' AND :direction = 'desc'
+                 THEN b.genre END DESC,
+            CASE WHEN :sortBy = 'id' AND :direction = 'asc'
+                 THEN b.id END ASC,
+            CASE WHEN :sortBy = 'id' AND :direction = 'desc'
+                 THEN b.id END DESC,
+            b.id ASC
+        LIMIT :limit OFFSET :offset
+        """, nativeQuery = true)
+    List<BookProjection> findBooksPage(
             @Param("limit") int limit,
             @Param("offset") long offset,
             @Param("sortBy") String sortBy,
@@ -55,38 +62,44 @@ public interface BookRepository extends
 
     // New: search books with pagination
     @Query(value = """
-            SELECT b.*
-            FROM books_management.books b
-            JOIN books_management.authors a ON a.id = b.author_id
+        SELECT
+            b.id AS "id",
+            b.title AS "title",
+            b.genre AS "genre",
+            b.publication_year AS "publicationYear",
+            a.name AS "authorName"
+        FROM books_management.books b
+        JOIN books_management.authors a
+            ON a.id = b.author_id
             WHERE
-                (CAST(:author AS VARCHAR) IS NULL
-                 OR CAST(:author AS VARCHAR) = ''
-                 OR LOWER(a.name) LIKE CONCAT('%', LOWER(CAST(:author AS VARCHAR)), '%'))
-            AND
-                (CAST(:genre AS VARCHAR) IS NULL
-                 OR CAST(:genre AS VARCHAR) = ''
-                 OR b.genre = CAST(:genre AS VARCHAR))
-            ORDER BY
-                CASE WHEN :sortBy = 'title' AND :direction = 'asc'
-                     THEN b.title END ASC,
-                CASE WHEN :sortBy = 'title' AND :direction = 'desc'
-                     THEN b.title END DESC,
-                CASE WHEN :sortBy = 'publicationYear' AND :direction = 'asc'
-                     THEN b.publication_year END ASC,
-                CASE WHEN :sortBy = 'publicationYear' AND :direction = 'desc'
-                     THEN b.publication_year END DESC,
-                CASE WHEN :sortBy = 'genre' AND :direction = 'asc'
-                     THEN b.genre END ASC,
-                CASE WHEN :sortBy = 'genre' AND :direction = 'desc'
-                     THEN b.genre END DESC,
-                CASE WHEN :sortBy = 'id' AND :direction = 'asc'
-                     THEN b.id END ASC,
-                CASE WHEN :sortBy = 'id' AND :direction = 'desc'
-                     THEN b.id END DESC,
-                b.id ASC
-            LIMIT :limit OFFSET :offset
-            """, nativeQuery = true)
-    List<Book> searchBooksPage(
+                    (CAST(:author AS VARCHAR) IS NULL
+                     OR CAST(:author AS VARCHAR) = ''
+                     OR LOWER(a.name) LIKE CONCAT('%', LOWER(CAST(:author AS VARCHAR)), '%'))
+                AND
+                    (CAST(:genre AS VARCHAR) IS NULL
+                     OR CAST(:genre AS VARCHAR) = ''
+                     OR b.genre = CAST(:genre AS VARCHAR))
+        ORDER BY
+            CASE WHEN :sortBy = 'title' AND :direction = 'asc'
+                 THEN b.title END ASC,
+            CASE WHEN :sortBy = 'title' AND :direction = 'desc'
+                 THEN b.title END DESC,
+            CASE WHEN :sortBy = 'publicationYear' AND :direction = 'asc'
+                 THEN b.publication_year END ASC,
+            CASE WHEN :sortBy = 'publicationYear' AND :direction = 'desc'
+                 THEN b.publication_year END DESC,
+            CASE WHEN :sortBy = 'genre' AND :direction = 'asc'
+                 THEN b.genre END ASC,
+            CASE WHEN :sortBy = 'genre' AND :direction = 'desc'
+                 THEN b.genre END DESC,
+            CASE WHEN :sortBy = 'id' AND :direction = 'asc'
+                 THEN b.id END ASC,
+            CASE WHEN :sortBy = 'id' AND :direction = 'desc'
+                 THEN b.id END DESC,
+            b.id ASC
+        LIMIT :limit OFFSET :offset
+        """, nativeQuery = true)
+    List<BookProjection> searchBooksPage(
             @Param("author") String author,
             @Param("genre") String genre,
             @Param("limit") int limit,

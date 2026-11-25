@@ -1,0 +1,24 @@
+  services:
+    postgres:
+      image: postgres:9.6.24
+      container_name: books-postgres
+
+      environment:
+        POSTGRES_DB: books_management_db
+        POSTGRES_USER: books_user
+        POSTGRES_PASSWORD: books_password
+
+      ports:
+        - "5433:5432"
+
+      volumes:
+        - books_postgres_data:/var/lib/postgresql/data
+
+      healthcheck:
+        test: [ "CMD-SHELL", "pg_isready -U books_user -d books_management_db" ]
+        interval: 10s
+        timeout: 5s
+        retries: 5
+
+  volumes:
+    books_postgres_data:

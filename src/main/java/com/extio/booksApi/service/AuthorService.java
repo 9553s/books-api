@@ -1,5 +1,8 @@
 package com.extio.booksApi.service;
 
+import com.extio.booksApi.dto.AuthorRequest;
+import com.extio.booksApi.dto.AuthorResponse;
+import com.extio.booksApi.dto.BookResponse;
 import com.extio.booksApi.entity.Author;
 import com.extio.booksApi.entity.Book;
 import com.extio.booksApi.repository.AuthorRepository;
@@ -23,9 +26,15 @@ public class AuthorService {
 
 
     @Transactional
-    public Author saveAuthor(Author author){
+    public AuthorResponse saveAuthor(AuthorRequest authorRequest){
 
-        return authorRepository.save(author);
+        Author author = new Author();
+        author.setName(authorRequest.name());
+        author.setEmail(authorRequest.email());
+
+        Author savedAuthor = authorRepository.save(author);
+
+        return convertToResponse(savedAuthor);
 
     }
 
@@ -42,17 +51,29 @@ public class AuthorService {
         return saveAuthor;
     }
 
-    public Author findAuthorById(Long id){
+    public AuthorResponse findAuthorById(Long id) {
 
-
-        return authorRepository.findById(id)
+        return authorRepository.findById(id).map(this::convertToResponse)
                 .orElseThrow(() ->
-                        new EntityNotFoundException("Author not found:"+ id));
+                        new EntityNotFoundException("Author not found: " + id))
+                ;
     }
 
     // find all authors
-    public List<Author> findAllAuthor(){
-        return  authorRepository.findAll();
+    public List<AuthorResponse> findAllAuthor(){
+        return authorRepository.findAll()
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    private AuthorResponse convertToResponse(Author author) {
+        return new AuthorResponse(
+                author.getId(),
+                author.getName(),
+                author.getEmail()
+
+        );
     }
 
 }
